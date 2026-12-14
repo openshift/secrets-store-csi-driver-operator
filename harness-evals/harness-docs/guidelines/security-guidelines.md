@@ -9,6 +9,14 @@
 - Prefer keeping per-component RBAC separation so a compromised component cannot escalate.
 - When adding a new resource permission, add it to the correct component role, not a shared one.
 
+### Accepted residual: cluster-scoped Secret verbs on the node SA
+
+The node plugin ClusterRole (`assets/rbac/secretproviderclasses_role.yaml`) grants cluster-scoped CRUD on `secrets` for the sync-as-Kubernetes-secret feature. Kubernetes RBAC cannot express “Secrets only in the mounting pod’s namespace” for a node DaemonSet that serves every namespace, so the Role stays cluster-scoped.
+
+**Accepted control:** namespace confinement is enforced in the operand driver (`openshift/secrets-store-csi-driver`): SecretProviderClass lookup uses the pod namespace, and synced Secrets are written only to that namespace (`secretObjects` has no target-namespace field). Broad Secret RBAC alone is not a tenant privilege-escalation path.
+
+**Do not** copy these Secret sync verbs onto the operator ServiceAccount in the CSV (`clusterPermissions`). They belong only on the node SA via the operand role/binding assets.
+
 ## SecurityContextConstraints (SCC)
 
 - The node plugin DaemonSet runs under the `privileged` SCC because CSI node drivers require host-level access (mount propagation, `/var/lib/kubelet` access).
