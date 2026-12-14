@@ -542,6 +542,16 @@ func (e *Env) WaitForSecretDeleted(namespace, secretName string) {
 	}, common.PollTimeout, common.PollInterval).Should(Satisfy(apierrors.IsNotFound), "secret %s/%s was not deleted", namespace, secretName)
 }
 
+// ConsistentlySecretAbsent asserts secretName stays missing in namespace for the poll window.
+// Used by cross-namespace negative tests to ensure sync-as-secret does not write outside the SPC namespace.
+func (e *Env) ConsistentlySecretAbsent(namespace, secretName string) {
+	Consistently(func() error {
+		_, err := e.Kube.CoreV1().Secrets(namespace).Get(context.Background(), secretName, metav1.GetOptions{})
+		return err
+	}, common.PollTimeout, common.PollInterval).Should(Satisfy(apierrors.IsNotFound),
+		"secret %s/%s must not exist (cross-namespace sync confinement)", namespace, secretName)
+}
+
 // --- Wait helpers ---
 
 // IsPodReady reports whether pod's Ready condition is True.

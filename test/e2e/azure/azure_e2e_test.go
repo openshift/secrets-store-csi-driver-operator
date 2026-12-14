@@ -216,7 +216,7 @@ var _ = Describe("Azure provider e2e", Ordered, func() {
 	})
 
 	Context("namespaced SecretProviderClass negative test", func() {
-		It("fails to mount when the SecretProviderClass is absent in the pod namespace", func() {
+		It("fails to mount when the SecretProviderClass is absent in the pod namespace and does not sync a Secret there", func() {
 			Expect(deploySyncDeployment(negativeTestNS, deploymentOne, spcAzureSync)).To(Succeed())
 			var podName string
 			Eventually(func() error {
@@ -225,6 +225,9 @@ var _ = Describe("Azure provider e2e", Ordered, func() {
 				return err
 			}, common.PollTimeout, common.PollInterval).Should(Succeed())
 			env.WaitForPodMountFailure(negativeTestNS, podName, fmt.Sprintf("failed to get secretproviderclass %s/%s", negativeTestNS, spcAzureSync))
+			// Cross-namespace confinement: SPC may exist in another namespace, but sync must
+			// not materialize foosecret in the pod namespace that lacks the SPC.
+			env.ConsistentlySecretAbsent(negativeTestNS, "foosecret")
 			Expect(env.DeleteDeployment(negativeTestNS, deploymentOne)).To(Succeed())
 		})
 	})
