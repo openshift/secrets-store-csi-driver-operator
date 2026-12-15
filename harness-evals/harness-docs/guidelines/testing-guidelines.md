@@ -42,6 +42,7 @@
 
 - E2E tests require a running OpenShift cluster with the operator and driver already deployed, and are executed via `hack/e2e.sh` plus the Ginkgo suites below.
 - `hack/e2e.sh` handles its own test setup, execution, and teardown including artifact collection. It creates an ephemeral namespace (`secrets-store-test-ns-<random>`) and cleans it up via `test_teardown`. It validates: CSIDriver resource existence, provider pod readiness, SecretProviderClass creation, and secret volume mounting.
+- `hack/e2e.sh` and the shared CI step `storage-create-csi-secrets-store` require `OLMConfig.spec.features.roleAggregation.disable=true` (fail if it cannot be set), verify owned-CRD admin/edit/view ClusterRoles have no aggregation labels, and verify default admin/edit/view no longer grant SecretProviderClass / SecretProviderClassPodStatus access (ClusterRole rules + can-i), so operator and provider e2es (azure/aws/gcp/vault) run with aggregation disabled.
 - E2E tests are run in CI via Prow jobs — they are not expected to run locally in most development workflows.
 
 ### Ginkgo E2E Suites
